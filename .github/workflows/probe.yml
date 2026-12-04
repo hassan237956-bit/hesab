@@ -8,39 +8,26 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: probe
+      - name: probe2
         run: |
           UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
-          for u in \
-            https://call1.tgju.org/ajax.json \
-            https://call2.tgju.org/ajax.json \
-            https://call3.tgju.org/ajax.json \
-            https://call4.tgju.org/ajax.json \
-            https://www.tgju.org/ \
-            https://www.tgju.org/profile/price_dollar_rl \
-            https://www.tgju.org/profile/geram18 \
-            https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl \
-            https://bonbast.com/ \
-            "https://api.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls" \
-            https://api.wallex.ir/v1/markets \
-            https://www.estjt.ir/ \
-            https://alanchand.com/ \
-            https://www.tala.ir/ \
-            https://www.navasan.tech/ \
-            https://brsapi.ir/ ; do
-            echo "=================== $u"
-            curl -sS -L -m 25 -A "$UA" -o /tmp/o -w 'HTTP %{http_code} size %{size_download} type %{content_type} ip %{remote_ip}\n' "$u" || echo CURLFAIL
-            head -c 600 /tmp/o | tr '\n' ' '; echo
-          done
-          echo "=================== tgju ajax keys"
-          curl -sS -m 25 -A "$UA" https://call1.tgju.org/ajax.json -o /tmp/a.json || true
+          curl -sS -L -m 25 -A "$UA" https://www.estjt.ir/ -o /tmp/estjt.html || true
+          curl -sS -L -m 25 -A "$UA" https://alanchand.com/ -o /tmp/alan.html || true
+          curl -sS -L -m 25 -A "$UA" https://call1.tgju.org/ajax.json -o /tmp/a.json || true
           python3 - <<'PY'
-          import json
-          try:
-            d=json.load(open('/tmp/a.json')); c=d.get('current',d)
-            print('nkeys',len(c))
-            for k in ['price_dollar_rl','price_eur','geram18','geram24','mesghal','sekee','sekeb','nim','rob','gerami','crypto-tether-irr','crypto-tether','tether','price_dollar','price_usdt']:
-              print(k, json.dumps(c.get(k),ensure_ascii=False)[:300])
-            print([k for k in c if 'teth' in k or 'usdt' in k][:20])
-          except Exception as e: print('ERR',e)
+          import re, json, html
+          def txt(p):
+            s=open(p,encoding='utf-8',errors='replace').read()
+            s=re.sub(r'(?s)<script.*?</script>|<style.*?</style>',' ',s)
+            s=re.sub(r'<[^>]+>',' ',s); s=html.unescape(s); return re.sub(r'\s+',' ',s)
+          for name,p,keys in [('ESTJT','/tmp/estjt.html',['18 عیار','۱۸ عیار','عیار','امامی','بهار','نیم سکه','ربع','گرمی','بروزرسانی','آخرین']),('ALAN','/tmp/alan.html',['دلار','یورو','تتر','۱۸ عیار','امامی','خرید','فروش'])]:
+            t=txt(p); print('#####',name,len(t))
+            print(t[:1500])
+            for k in keys:
+              for m in list(re.finditer(re.escape(k),t))[:3]:
+                print('--',k,'::',t[max(0,m.start()-120):m.end()+160])
+          d=json.load(open('/tmp/a.json')); c=d.get('current',d)
+          print('##### TGJU dollar-ish keys', [k for k in c if 'dollar' in k][:60])
+          print('##### TGJU sample keys', list(c)[:120])
+          print('##### TGJU top-level', list(d)[:20])
           PY
