@@ -1,0 +1,44 @@
+# The market prices of gold, coins and currencies for «صورت‌های مالی» — about 12:00 and 20:30 Tehran time (it starts a few minutes before).
+# Writes rates.json (public prices only); the program reads it and records the day price itself.
+name: nerkh
+on:
+  schedule:
+    - cron: '25 8 * * *'
+    - cron: '55 16 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/nerkh.py', '.github/workflows/nerkh.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: nerkh
+  cancel-in-progress: false
+jobs:
+  rates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: prices
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BR: ${{ github.ref_name }}
+        run: |
+          git clone -q --depth 1 --branch "$BR" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo
+          python3 .github/nerkh.py rates.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rates.json
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          J=$(python3 -c "import json;print(json.load(open('rates.json'))['last']['id'])")
+          git commit -q -m "نرخ‌ها $J"
+          ok=0
+          for i in 1 2 3; do
+            if git push -q origin "HEAD:$BR"; then ok=1; break; fi
+            sleep 5; git pull -q --rebase origin "$BR"
+          done
+          [ "$ok" = 1 ] || exit 1
+          # the site is rebuilt by the push; ask once more in case a push of this job does not start it
+          curl -s -o /dev/null -w 'pages build: %{http_code}\n' -X POST -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds" || true

@@ -8,3 +8,5 @@
 - `sw.js`, `manifest.webmanifest`, آیکون‌ها
 
 هیچ اطلاعات مالی، رمز یا داده‌ای در این مخزن نیست.
+
+`rates.json` — فقط نرخ عمومی بازار طلا، سکه و ارز (از tgju.org، alanchand.com و estjt.ir)؛ روزی دو بار خودکار با `.github/workflows/nerkh.yml` نوشته می‌شود و برنامه «قیمت روز» را از آن برمی‌دارد.
