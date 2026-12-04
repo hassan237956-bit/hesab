@@ -1,0 +1,46 @@
+name: rates-probe
+on:
+  push:
+    branches: [rates-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
+          for u in \
+            https://call1.tgju.org/ajax.json \
+            https://call2.tgju.org/ajax.json \
+            https://call3.tgju.org/ajax.json \
+            https://call4.tgju.org/ajax.json \
+            https://www.tgju.org/ \
+            https://www.tgju.org/profile/price_dollar_rl \
+            https://www.tgju.org/profile/geram18 \
+            https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl \
+            https://bonbast.com/ \
+            "https://api.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls" \
+            https://api.wallex.ir/v1/markets \
+            https://www.estjt.ir/ \
+            https://alanchand.com/ \
+            https://www.tala.ir/ \
+            https://www.navasan.tech/ \
+            https://brsapi.ir/ ; do
+            echo "=================== $u"
+            curl -sS -L -m 25 -A "$UA" -o /tmp/o -w 'HTTP %{http_code} size %{size_download} type %{content_type} ip %{remote_ip}\n' "$u" || echo CURLFAIL
+            head -c 600 /tmp/o | tr '\n' ' '; echo
+          done
+          echo "=================== tgju ajax keys"
+          curl -sS -m 25 -A "$UA" https://call1.tgju.org/ajax.json -o /tmp/a.json || true
+          python3 - <<'PY'
+          import json
+          try:
+            d=json.load(open('/tmp/a.json')); c=d.get('current',d)
+            print('nkeys',len(c))
+            for k in ['price_dollar_rl','price_eur','geram18','geram24','mesghal','sekee','sekeb','nim','rob','gerami','crypto-tether-irr','crypto-tether','tether','price_dollar','price_usdt']:
+              print(k, json.dumps(c.get(k),ensure_ascii=False)[:300])
+            print([k for k in c if 'teth' in k or 'usdt' in k][:20])
+          except Exception as e: print('ERR',e)
+          PY
