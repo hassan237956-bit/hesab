@@ -3,8 +3,8 @@
    downloaded or changed file never takes the place of a working one. Nothing of other addresses is touched, and no
    data of the person passes through here. */
 'use strict';
-const VERSION = "3.21";
-const FINGERPRINT = "a7a1fcb48fd52974635ae17ec1a98caa599236917a80169aef50354c57c3e91c";
+const VERSION = "3.22";
+const FINGERPRINT = "9d680490fb54bf4a074c99b45de76ad7aafc3afb81ea356b1f0823222124bb81";
 const FILES = ["manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","icon-maskable-512.png"];
 const PREFIX = 'hesab2-';
 const CACHE = PREFIX + FINGERPRINT.slice(0, 20);
