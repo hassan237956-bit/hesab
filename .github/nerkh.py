@@ -1,6 +1,7 @@
 """nerkh.py — the market prices of gold, coins and currencies, twice a day, for «صورت‌های مالی».
 
-Run by .github/workflows/nerkh.yml (about 12:00 and 20:30 Tehran).  Reads three public sources, takes for each item the median of the
+Run by .github/workflows/nerkh.yml.  GitHub's timer is often hours late, so it asks many times a day; a timed run takes the
+prices only once for each of the two windows (from 11:30 and from 20:00 Tehran).  Reads three public sources, takes for each item the median of the
 sources that answered (two: their mean), and writes rates.json:
   { "v": 1, "last": {snapshot + "s": the value of each source}, "hist": [snapshots, oldest first, at most 400] }
   snapshot = { "id": "1405/09/13 12:02", "jd": "1405/09/13", "hm": "12:02", "t": ISO-UTC, "p": {item: rial}, "n": {item: sources}, "f": {item: flag} }
@@ -45,8 +46,27 @@ def g2j(gy, gm, gd):
 def jser(jy, jm, jd):          # a day number, good for differences of a few days
     return jy * 365 + jy // 4 + ((jm - 1) * 31 if jm <= 7 else 186 + (jm - 7) * 30) + jd
 
+TEHRAN = datetime.timedelta(hours=3, minutes=30)             # Iran has no summer time since 1401
+STARTS = ((11, 30), (20, 0))                                 # Tehran time: from here a new reading is wanted
+
+def window_start(now):
+    """the latest start (in UTC) that has been passed"""
+    teh = now + TEHRAN
+    all_ = [(teh - datetime.timedelta(days=d)).replace(hour=h, minute=m, second=0, microsecond=0) for d in (0, 1) for h, m in STARTS]
+    return max(x for x in all_ if x <= teh) - TEHRAN
+
+def taken(path, now):
+    """is there already a reading of this window?"""
+    try:
+        with open(path, encoding='utf-8') as f: t = json.load(f)['last']['t']
+        return datetime.datetime.strptime(t, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc) >= window_start(now)
+    except Exception:
+        return False
+
 now = datetime.datetime.now(datetime.timezone.utc)
-teh = now + datetime.timedelta(hours=3, minutes=30)          # Iran has no summer time since 1401
+if os.environ.get('EVENT') == 'schedule' and taken(OUT, now):    # a push or a hand-started run always reads
+    print('this window already has its prices'); sys.exit(0)
+teh = now + TEHRAN
 JY, JM, JD = g2j(teh.year, teh.month, teh.day)
 TODAY = jser(JY, JM, JD)
 jdate = '%04d/%02d/%02d' % (JY, JM, JD); hm = teh.strftime('%H:%M')

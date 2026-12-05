@@ -1,10 +1,11 @@
-# The market prices of gold, coins and currencies for «صورت‌های مالی» — about 12:00 and 20:30 Tehran time (it starts a few minutes before).
+# The market prices of gold, coins and currencies for «صورت‌های مالی» — twice a day, after 11:30 and after 20:00 Tehran time.
+# The timer is often hours late or skips, so it asks every 20 minutes around both; nerkh.py reads only once for each.
 # Writes rates.json (public prices only); the program reads it and records the day price itself.
 name: nerkh
 on:
   schedule:
-    - cron: '25 8 * * *'
-    - cron: '55 16 * * *'
+    - cron: '7,27,47 5-11 * * *'
+    - cron: '7,27,47 14-20 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -24,6 +25,7 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BR: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
         run: |
           git clone -q --depth 1 --branch "$BR" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
           cd repo
