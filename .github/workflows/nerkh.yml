@@ -1,10 +1,12 @@
 # The market prices of gold, coins and currencies for «صورت‌های مالی» — twice a day, after 11:30 and after 20:00 Tehran time.
-# The timer is often hours late or skips, so it asks every 10 minutes all day; nerkh.py reads only once for each.
+# The timer is often hours late or skips, so it asks about every 2 minutes all day (three timers, GitHub drops many of them); nerkh.py reads only once for each.
 # Writes rates.json (public prices only); the program reads it and records the day price itself.
 name: nerkh
 on:
   schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '1-56/5 * * * *'
+    - cron: '3-58/5 * * * *'
+    - cron: '4-59/10 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
