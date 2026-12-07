@@ -1,7 +1,7 @@
-"""nerkh.py — the market prices of gold, coins and currencies, twice a day, for «صورت‌های مالی».
+"""nerkh.py — the market prices of gold, coins and currencies, 20 times a day, for «صورت‌های مالی».
 
 Run by .github/workflows/nerkh.yml.  GitHub's timer is often hours late, so it asks many times a day; a timed run takes the
-prices only once for each of the two windows (from 11:30 and from 20:00 Tehran).  Reads three public sources, takes for each item the median of the
+prices only once for each of the 20 windows (every 45 minutes from 08:00 to 22:15 Tehran).  Reads three public sources, takes for each item the median of the
 sources that answered (two: their mean), and writes rates.json:
   { "v": 1, "last": {snapshot + "s": the value of each source}, "hist": [snapshots, oldest first, at most 400] }
   snapshot = { "id": "1405/09/13 12:02", "jd": "1405/09/13", "hm": "12:02", "t": ISO-UTC, "p": {item: rial}, "n": {item: sources}, "f": {item: flag} }
@@ -47,7 +47,7 @@ def jser(jy, jm, jd):          # a day number, good for differences of a few day
     return jy * 365 + jy // 4 + ((jm - 1) * 31 if jm <= 7 else 186 + (jm - 7) * 30) + jd
 
 TEHRAN = datetime.timedelta(hours=3, minutes=30)             # Iran has no summer time since 1401
-STARTS = ((11, 30), (20, 0))                                 # Tehran time: from here a new reading is wanted
+STARTS = tuple(divmod(8 * 60 + 45 * k, 60) for k in range(20))   # Tehran time: 20 readings a day, every 45 minutes from 08:00 (to 22:15)
 
 def window_start(now):
     """the latest start (in UTC) that has been passed"""
@@ -161,6 +161,13 @@ if not src:
 snap = {'id': jdate + ' ' + hm, 'jd': jdate, 'hm': hm, 't': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'p': P, 'n': NS}
 if F: snap['f'] = F
 hist = [h for h in hist if isinstance(h, dict) and h.get('id') != snap['id']] + [snap]
+# 20 readings a day: keep every reading of the last 2 days, and of the older days only the last one of each day
+_days = []
+for _h in hist:
+    if _h.get('jd') not in _days: _days.append(_h.get('jd'))
+_recent = set(_days[-2:]); _lastof = {}
+for _h in hist: _lastof[_h.get('jd')] = _h.get('id')
+hist = [_h for _h in hist if _h.get('jd') in _recent or _lastof.get(_h.get('jd')) == _h.get('id')]
 hist = hist[-400:]
 last = dict(snap); last['s'] = S
 json.dump({'v': 1, 'src': {'tgju': 'tgju.org', 'alan': 'alanchand.com', 'estjt': 'estjt.ir'}, 'last': last, 'hist': hist},
