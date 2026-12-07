@@ -1,4 +1,4 @@
-# The market prices of gold, coins and currencies for «صورت‌های مالی» — 20 times a day, every 45 minutes from 08:00 to 22:15 Tehran time.
+# The market prices of gold, coins and currencies for «صورت‌های مالی» — 4 times a day: from 13:00, 16:00, 19:00 and 23:00 Tehran time.
 # The timer is often hours late or skips, so it asks about every 2 minutes all day (three timers, GitHub drops many of them); nerkh.py reads only once for each.
 # Writes rates.json (public prices only); the program reads it and records the day price itself.
 name: nerkh

@@ -1,7 +1,7 @@
-"""nerkh.py — the market prices of gold, coins and currencies, 20 times a day, for «صورت‌های مالی».
+"""nerkh.py — the market prices of gold, coins and currencies, 4 times a day (13, 16, 19, 23 Tehran), for «صورت‌های مالی».
 
 Run by .github/workflows/nerkh.yml.  GitHub's timer is often hours late, so it asks many times a day; a timed run takes the
-prices only once for each of the 20 windows (every 45 minutes from 08:00 to 22:15 Tehran).  Reads three public sources, takes for each item the median of the
+prices only once for each of the 4 windows (from 13:00, 16:00, 19:00 and 23:00 Tehran).  Reads three public sources, takes for each item the median of the
 sources that answered (two: their mean), and writes rates.json:
   { "v": 1, "last": {snapshot + "s": the value of each source}, "hist": [snapshots, oldest first, at most 400] }
   snapshot = { "id": "1405/09/13 12:02", "jd": "1405/09/13", "hm": "12:02", "t": ISO-UTC, "p": {item: rial}, "n": {item: sources}, "f": {item: flag} }
@@ -47,7 +47,7 @@ def jser(jy, jm, jd):          # a day number, good for differences of a few day
     return jy * 365 + jy // 4 + ((jm - 1) * 31 if jm <= 7 else 186 + (jm - 7) * 30) + jd
 
 TEHRAN = datetime.timedelta(hours=3, minutes=30)             # Iran has no summer time since 1401
-STARTS = tuple(divmod(8 * 60 + 45 * k, 60) for k in range(20))   # Tehran time: 20 readings a day, every 45 minutes from 08:00 (to 22:15)
+STARTS = ((13, 0), (16, 0), (19, 0), (23, 0))   # Tehran time: 4 readings a day (Hassan 1405/09/17)
 
 def window_start(now):
     """the latest start (in UTC) that has been passed"""
